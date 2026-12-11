@@ -1,0 +1,1489 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>给你的一份祝福</title>
+  <style>
+    :root {
+      --paper: #030612;
+      --blush: #0a1630;
+      --rose: #9bb7ff;
+      --rose-deep: #c5d8ff;
+      --gold: #f0d48a;
+      --ink: #e8f0ff;
+      --mist: #7a8fb8;
+      --bubble-fill: rgba(120, 160, 255, 0.08);
+      --bubble-border: rgba(140, 180, 255, 0.38);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: "PingFang SC", "Microsoft YaHei", "Heiti SC", "SimHei", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      touch-action: none;
+      user-select: none;
+    }
+
+    .stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: grid;
+      place-items: center;
+      background:
+        radial-gradient(ellipse 80% 60% at 50% 40%, rgba(20, 50, 120, 0.55) 0%, transparent 68%),
+        radial-gradient(ellipse 55% 45% at 78% 82%, rgba(30, 20, 90, 0.45) 0%, transparent 65%),
+        radial-gradient(ellipse 45% 40% at 18% 70%, rgba(10, 40, 100, 0.4) 0%, transparent 60%),
+        radial-gradient(ellipse 100% 80% at 50% 100%, rgba(5, 10, 30, 0.9) 0%, transparent 55%),
+        var(--paper);
+      cursor: grab;
+      overflow: hidden;
+    }
+
+    .stage.is-dragging {
+      cursor: grabbing;
+    }
+
+    /* soft ambient orbs */
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      pointer-events: none;
+      filter: blur(48px);
+      opacity: 0.5;
+      animation: float-orb 12s ease-in-out infinite;
+    }
+    .orb-a {
+      width: 260px; height: 260px;
+      background: rgba(80, 130, 255, 0.18);
+      top: 6%; left: 4%;
+      animation-delay: 0s;
+    }
+    .orb-b {
+      width: 210px; height: 210px;
+      background: rgba(120, 90, 255, 0.14);
+      bottom: 10%; right: 6%;
+      animation-delay: -4s;
+    }
+    .orb-c {
+      width: 170px; height: 170px;
+      background: rgba(60, 180, 255, 0.12);
+      top: 18%; right: 16%;
+      animation-delay: -8s;
+    }
+
+    @keyframes float-orb {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(12px, -18px) scale(1.06); }
+    }
+
+    /* sparkles */
+    .sparkles {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .sparkle {
+      position: absolute;
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: #fff;
+      opacity: 0;
+      animation: twinkle 3.5s ease-in-out infinite;
+    }
+    @keyframes twinkle {
+      0%, 100% { opacity: 0; transform: scale(0.6); }
+      50% { opacity: 0.9; transform: scale(1.35); }
+    }
+
+    /* center name — pinned at sphere origin; feedback only, never moves/scales */
+    .core {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 8;
+      text-align: center;
+      pointer-events: none;
+      padding: 0 8px;
+      max-width: none;
+      white-space: nowrap;
+    }
+
+    .core-label {
+      font-size: 13px;
+      letter-spacing: 0.35em;
+      color: var(--mist);
+      margin-bottom: 10px;
+      font-weight: 400;
+    }
+
+    .core-name {
+      position: relative;
+      display: inline-block;
+      pointer-events: auto;
+      cursor: pointer;
+      font-family: "PingFang SC", "Microsoft YaHei", "Heiti SC", "SimHei", sans-serif;
+      font-size: clamp(28px, 8.5vw, 64px);
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      color: #e8f0ff;
+      line-height: 1.15;
+      white-space: nowrap;
+      overflow: visible;
+      max-width: 92vw;
+      background: linear-gradient(135deg, #e8f0ff 0%, #9bb7ff 38%, #c5b4ff 62%, #f0d48a 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: none;
+      filter: drop-shadow(0 0 18px rgba(120, 160, 255, 0.35));
+      transition: filter 0.18s ease, letter-spacing 0.18s ease;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: none;
+      user-select: none;
+      will-change: transform, filter;
+    }
+
+    /* soft halo ring — visual feedback only, no layout shift */
+    .core-name::before {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 120%;
+      height: 140%;
+      transform: translate(-50%, -50%);
+      border-radius: 999px;
+      background: radial-gradient(
+        ellipse at center,
+        rgba(140, 180, 255, 0.22) 0%,
+        rgba(120, 160, 255, 0.08) 45%,
+        transparent 70%
+      );
+      opacity: 0.55;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.15s ease;
+      z-index: -1;
+    }
+
+    /* no outer ring — glow only */
+    .core-name::after {
+      content: none;
+    }
+
+    .core-name.is-active,
+    .core-name:hover,
+    .core-name:focus-visible {
+      filter:
+        drop-shadow(0 0 28px rgba(150, 190, 255, 0.75))
+        drop-shadow(0 0 48px rgba(240, 212, 138, 0.35))
+        brightness(1.08);
+      outline: none;
+    }
+
+    .core-name.is-active::before,
+    .core-name:hover::before,
+    .core-name:focus-visible::before {
+      opacity: 1;
+    }
+
+    /* pressed + dragging: force feedback via glow only, no stroke/ring */
+    .core-name.is-dragging {
+      letter-spacing: 0.16em;
+      outline: none;
+      border: none;
+      filter:
+        drop-shadow(0 0 36px rgba(170, 210, 255, 0.95))
+        drop-shadow(0 0 64px rgba(240, 212, 138, 0.55))
+        drop-shadow(0 2px 8px rgba(0, 0, 0, 0.35))
+        brightness(1.14);
+    }
+
+    .core-name.is-dragging::before {
+      opacity: 1;
+      width: 145%;
+      height: 170%;
+      background: radial-gradient(
+        ellipse at center,
+        rgba(160, 200, 255, 0.4) 0%,
+        rgba(240, 212, 138, 0.14) 42%,
+        transparent 72%
+      );
+    }
+
+    .core-line {
+      margin-top: 14px;
+      font-size: 14px;
+      color: var(--mist);
+      letter-spacing: 0.12em;
+    }
+
+    /* 3D sphere */
+    .sphere {
+      position: absolute;
+      width: min(86vw, 580px);
+      height: min(86vw, 580px);
+      max-height: 68vh;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      transform-style: preserve-3d;
+      perspective: 1200px;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .sphere-inner {
+      position: absolute;
+      inset: 0;
+      transform-style: preserve-3d;
+      will-change: transform;
+    }
+
+    .bubble {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform-style: preserve-3d;
+      transform: translate(-50%, -50%) translate3d(0, 0, 0);
+      pointer-events: auto;
+      cursor: pointer;
+      white-space: nowrap;
+      padding: 11px 18px;
+      min-height: 40px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 999px;
+      /* frosted glass: light film + strong blur; border is a soft glow, not a hard ring */
+      background:
+        linear-gradient(
+          145deg,
+          rgba(255, 255, 255, 0.16) 0%,
+          rgba(140, 180, 255, 0.12) 45%,
+          rgba(40, 70, 150, 0.18) 100%
+        );
+      border: 1px solid rgba(200, 220, 255, 0.18);
+      color: #eef4ff;
+      font-size: clamp(13px, 2.8vw, 16px);
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      box-shadow:
+        0 8px 28px rgba(20, 50, 140, 0.22),
+        0 0 0 0.5px rgba(255, 255, 255, 0.06),
+        inset 0 1px 0 rgba(255, 255, 255, 0.22),
+        inset 0 -1px 0 rgba(80, 120, 220, 0.08);
+      backdrop-filter: blur(18px) saturate(1.35) brightness(1.05);
+      -webkit-backdrop-filter: blur(18px) saturate(1.35) brightness(1.05);
+      transition:
+        background 0.22s ease,
+        border-color 0.22s ease,
+        box-shadow 0.22s ease,
+        color 0.22s ease;
+      will-change: transform, opacity;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: none;
+    }
+
+    .bubble.is-hover,
+    .bubble:hover,
+    .bubble:focus-visible,
+    .bubble.is-active {
+      background:
+        linear-gradient(
+          145deg,
+          rgba(255, 255, 255, 0.28) 0%,
+          rgba(160, 200, 255, 0.22) 50%,
+          rgba(90, 140, 255, 0.24) 100%
+        );
+      border-color: rgba(210, 228, 255, 0.35);
+      color: #fff;
+      box-shadow:
+        0 12px 40px rgba(80, 130, 255, 0.35),
+        0 0 0 2px rgba(180, 210, 255, 0.18),
+        inset 0 1px 0 rgba(255, 255, 255, 0.35),
+        inset 0 -1px 0 rgba(120, 160, 255, 0.12);
+      backdrop-filter: blur(22px) saturate(1.45) brightness(1.08);
+      -webkit-backdrop-filter: blur(22px) saturate(1.45) brightness(1.08);
+      z-index: 20;
+      outline: none;
+    }
+
+    .bubble.is-hover .bubble-icon,
+    .bubble:hover .bubble-icon,
+    .bubble.is-active .bubble-icon {
+      opacity: 1;
+      transform: scale(1.2) rotate(8deg);
+    }
+
+    .bubble-icon {
+      display: inline-block;
+      margin-left: 4px;
+      font-style: normal;
+      font-size: 0.85em;
+      opacity: 0.55;
+      transition: transform 0.25s cubic-bezier(0.34, 1.5, 0.64, 1), opacity 0.2s ease;
+    }
+
+    .hint {
+      position: absolute;
+      bottom: max(18px, env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 6;
+      font-size: 12px;
+      color: var(--mist);
+      letter-spacing: 0.18em;
+      pointer-events: none;
+      opacity: 0.85;
+      animation: hint-pulse 2.8s ease-in-out infinite;
+      white-space: nowrap;
+    }
+
+    @keyframes hint-pulse {
+      0%, 100% { opacity: 0.55; }
+      50% { opacity: 1; }
+    }
+
+    /* entrance */
+    .core {
+      animation: core-in 1.1s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    @keyframes core-in {
+      from {
+        opacity: 0;
+        transform: translate(-50%, calc(-50% + 14px));
+      }
+      to {
+        opacity: 1;
+        transform: translate(-50%, -50%);
+      }
+    }
+
+    @media (max-width: 480px) {
+      .bubble {
+        padding: 10px 14px;
+        min-height: 44px;
+        font-size: 13px;
+        letter-spacing: 0.04em;
+        /* mobile: slightly stronger glass film so blur still reads without heavy backdrop-filter */
+        background:
+          linear-gradient(
+            145deg,
+            rgba(255, 255, 255, 0.2) 0%,
+            rgba(140, 180, 255, 0.16) 45%,
+            rgba(40, 70, 150, 0.24) 100%
+          );
+        border: 1px solid rgba(210, 228, 255, 0.22);
+        backdrop-filter: blur(16px) saturate(1.3);
+        -webkit-backdrop-filter: blur(16px) saturate(1.3);
+        box-shadow:
+          0 10px 30px rgba(20, 50, 140, 0.3),
+          inset 0 1px 0 rgba(255, 255, 255, 0.24);
+      }
+      .hint {
+        letter-spacing: 0.1em;
+        font-size: 11px;
+      }
+      .core-name {
+        letter-spacing: 0.08em;
+        font-size: clamp(26px, 9vw, 40px);
+        padding: 8px 6px;
+        white-space: nowrap;
+        max-width: 94vw;
+      }
+    }
+
+    /* touch devices: rely on is-active, not sticky :hover */
+    @media (hover: none) {
+      .bubble.is-active {
+        background:
+          linear-gradient(
+            145deg,
+            rgba(255, 255, 255, 0.32) 0%,
+            rgba(170, 210, 255, 0.26) 50%,
+            rgba(100, 150, 255, 0.28) 100%
+          );
+        border-color: rgba(230, 240, 255, 0.4);
+        box-shadow:
+          0 14px 42px rgba(80, 130, 255, 0.4),
+          0 0 0 2px rgba(190, 220, 255, 0.2),
+          inset 0 1px 0 rgba(255, 255, 255, 0.38);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .orb, .sparkle, .hint {
+        animation: none;
+      }
+      .core {
+        animation: none;
+      }
+      .bubble {
+        transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+      }
+    }
+    /* credit star — fixed bottom-right */
+    .credit-star {
+      position: fixed;
+      right: max(14px, env(safe-area-inset-right));
+      bottom: max(14px, env(safe-area-inset-bottom));
+      z-index: 30;
+      width: 44px;
+      height: 44px;
+      border: none;
+      border-radius: 50%;
+      background: transparent;
+      color: #f0d48a;
+      font-size: 22px;
+      line-height: 1;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      text-shadow: 0 0 10px rgba(240, 212, 138, 0.7), 0 0 22px rgba(150, 190, 255, 0.45);
+      transition: transform 0.2s ease, text-shadow 0.2s ease, opacity 0.2s ease;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      user-select: none;
+      animation: star-breathe 3.2s ease-in-out infinite;
+    }
+
+    .credit-star:hover,
+    .credit-star:focus-visible,
+    .credit-star.is-on {
+      transform: scale(1.12);
+      text-shadow: 0 0 14px rgba(240, 212, 138, 0.95), 0 0 28px rgba(150, 190, 255, 0.7);
+      outline: none;
+    }
+
+    .credit-star.is-on {
+      animation: none;
+    }
+
+    @keyframes star-breathe {
+      0%, 100% { opacity: 0.72; transform: scale(1); }
+      50% { opacity: 1; transform: scale(1.06); }
+    }
+
+    .credit-card {
+      position: fixed;
+      right: max(14px, env(safe-area-inset-right));
+      bottom: calc(max(14px, env(safe-area-inset-bottom)) + 48px);
+      z-index: 29;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: rgba(12, 24, 48, 0.82);
+      border: 1px solid rgba(160, 190, 255, 0.28);
+      color: #e8f0ff;
+      font-size: 13px;
+      letter-spacing: 0.04em;
+      line-height: 1.45;
+      white-space: nowrap;
+      box-shadow: 0 10px 32px rgba(0, 10, 40, 0.45);
+      backdrop-filter: blur(12px) saturate(1.2);
+      -webkit-backdrop-filter: blur(12px) saturate(1.2);
+      opacity: 0;
+      transform: translateY(8px) scale(0.96);
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .credit-card.is-open {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+
+    .credit-card strong {
+      color: #f0d48a;
+      font-weight: 700;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .credit-star {
+        animation: none;
+      }
+      .credit-card {
+        transition: none;
+      }
+    }
+
+    /* ===== extra effects: fx layer, bursts, meteor, ripple, selected bubble ===== */
+    .fx {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 9;
+      overflow: hidden;
+    }
+    .burst-star {
+      position: absolute;
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      pointer-events: none;
+      box-shadow: 0 0 10px 2px currentColor;
+      animation: burst-fly 0.9s cubic-bezier(0.22, 0.7, 0.3, 1) forwards;
+      animation-delay: var(--delay, 0s);
+    }
+    @keyframes burst-fly {
+      0% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+      100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(0.15); }
+    }
+    .meteor {
+      position: absolute;
+      width: 120px;
+      height: 1px;
+      pointer-events: none;
+      background: linear-gradient(90deg, rgba(200, 220, 255, 0), rgba(224, 236, 255, 0.9));
+      border-radius: 999px;
+      opacity: 0;
+      filter: drop-shadow(0 0 6px rgba(180, 210, 255, 0.8));
+      animation: meteor-fly 1.1s ease-in forwards;
+    }
+    @keyframes meteor-fly {
+      0% { opacity: 0; transform: translate(0, 0) rotate(-32deg); }
+      12% { opacity: 1; }
+      100% { opacity: 0; transform: translate(-260px, 160px) rotate(-32deg); }
+    }
+    .ripple {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 40px;
+      height: 40px;
+      margin: -20px 0 0 -20px;
+      border-radius: 50%;
+      pointer-events: none;
+      border: 1px solid rgba(200, 220, 255, 0.55);
+      box-shadow: 0 0 24px rgba(150, 190, 255, 0.35), inset 0 0 18px rgba(150, 190, 255, 0.18);
+      animation: ripple-out 1s cubic-bezier(0.16, 0.7, 0.3, 1) forwards;
+    }
+    @keyframes ripple-out {
+      0% { opacity: 0.9; transform: scale(0.2); }
+      100% { opacity: 0; transform: scale(14); }
+    }
+    .bubble.is-selected {
+      border-color: rgba(240, 212, 138, 0.6) !important;
+      color: #fff8e6 !important;
+      box-shadow:
+        0 12px 40px rgba(120, 170, 255, 0.45),
+        0 0 0 2px rgba(240, 212, 138, 0.22),
+        inset 0 1px 0 rgba(255, 255, 255, 0.4),
+        0 0 30px rgba(240, 212, 138, 0.35) !important;
+    }
+    .bubble.is-selected .bubble-icon {
+      opacity: 1;
+      transform: scale(1.3) rotate(10deg);
+    }
+    .name-orbit {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: clamp(150px, 42vw, 320px);
+      height: clamp(150px, 42vw, 320px);
+      margin-left: calc(clamp(150px, 42vw, 320px) / -2);
+      margin-top: calc(clamp(150px, 42vw, 320px) / -2);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: -1;
+      animation: name-orbit-spin 16s linear infinite;
+    }
+    .name-orbit i {
+      position: absolute;
+      top: -4px;
+      left: 50%;
+      width: 7px;
+      height: 7px;
+      margin-left: -3.5px;
+      border-radius: 50%;
+      background: #f0d48a;
+      box-shadow: 0 0 14px 3px rgba(240, 212, 138, 0.8);
+    }
+    .name-orbit.two {
+      width: clamp(110px, 30vw, 240px);
+      height: clamp(110px, 30vw, 240px);
+      margin-left: calc(clamp(110px, 30vw, 240px) / -2);
+      margin-top: calc(clamp(110px, 30vw, 240px) / -2);
+      animation-duration: 22s;
+      animation-direction: reverse;
+    }
+    .name-orbit.two i {
+      width: 5px;
+      height: 5px;
+      top: -2.5px;
+      margin-left: -2.5px;
+      background: #9bb7ff;
+      box-shadow: 0 0 14px 3px rgba(155, 183, 255, 0.8);
+    }
+    @keyframes name-orbit-spin {
+      to { transform: rotate(360deg); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .burst-star, .meteor, .ripple, .name-orbit {
+        animation: none !important;
+      }
+    }
+
+    /* ===== entry gate: 键入你的称呼 ===== */
+    #gate {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      background:
+        radial-gradient(ellipse 80% 60% at 50% 40%, rgba(20, 50, 120, 0.55) 0%, transparent 68%),
+        radial-gradient(ellipse 55% 45% at 78% 82%, rgba(30, 20, 90, 0.45) 0%, transparent 65%),
+        radial-gradient(ellipse 45% 40% at 18% 70%, rgba(10, 40, 100, 0.4) 0%, transparent 60%),
+        radial-gradient(ellipse 100% 80% at 50% 100%, rgba(5, 10, 30, 0.9) 0%, transparent 55%),
+        var(--paper);
+      transition: opacity 0.75s ease, visibility 0.75s ease;
+    }
+    #gate.is-hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .gate-inner {
+      position: relative;
+      z-index: 5;
+      width: min(90vw, 560px);
+      text-align: center;
+      animation: gate-in 1s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    @keyframes gate-in {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .gate-eyebrow {
+      font-size: 12px;
+      letter-spacing: 0.4em;
+      color: var(--mist);
+      margin-bottom: 18px;
+    }
+    .gate-title {
+      font-size: clamp(28px, 8vw, 58px);
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      line-height: 1.2;
+      white-space: nowrap;
+      background: linear-gradient(135deg, #e8f0ff 0%, #9bb7ff 38%, #c5b4ff 62%, #f0d48a 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 0 22px rgba(120, 160, 255, 0.35));
+    }
+    .gate-sub {
+      margin-top: 12px;
+      font-size: 13px;
+      letter-spacing: 0.12em;
+      color: var(--mist);
+    }
+    .gate-form {
+      margin-top: 34px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+    .gate-input {
+      width: min(80vw, 380px);
+      padding: 15px 20px;
+      font-family: inherit;
+      font-size: clamp(16px, 4vw, 19px);
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-align: center;
+      color: #eef4ff;
+      white-space: nowrap;
+      background: linear-gradient(
+        145deg,
+        rgba(255, 255, 255, 0.16) 0%,
+        rgba(140, 180, 255, 0.12) 45%,
+        rgba(40, 70, 150, 0.18) 100%
+      );
+      border: 1px solid rgba(200, 220, 255, 0.24);
+      border-radius: 999px;
+      backdrop-filter: blur(18px) saturate(1.35) brightness(1.05);
+      -webkit-backdrop-filter: blur(18px) saturate(1.35) brightness(1.05);
+      box-shadow:
+        0 8px 28px rgba(20, 50, 140, 0.22),
+        inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      outline: none;
+      user-select: text;
+      -webkit-user-select: text;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+    }
+    .gate-input::placeholder {
+      color: rgba(160, 183, 224, 0.58);
+      font-weight: 400;
+    }
+    .gate-input:focus {
+      border-color: rgba(210, 228, 255, 0.45);
+      background:
+        linear-gradient(
+          145deg,
+          rgba(255, 255, 255, 0.24) 0%,
+          rgba(160, 200, 255, 0.18) 50%,
+          rgba(60, 100, 200, 0.22) 100%
+        );
+      box-shadow:
+        0 10px 36px rgba(80, 130, 255, 0.28),
+        0 0 0 2px rgba(180, 210, 255, 0.16),
+        inset 0 1px 0 rgba(255, 255, 255, 0.32);
+    }
+    .gate-btn {
+      padding: 12px 34px;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.2em;
+      color: #eef4ff;
+      white-space: nowrap;
+      cursor: pointer;
+      border: 1px solid rgba(200, 220, 255, 0.28);
+      border-radius: 999px;
+      background:
+        linear-gradient(
+          145deg,
+          rgba(255, 255, 255, 0.2) 0%,
+          rgba(140, 180, 255, 0.16) 50%,
+          rgba(40, 70, 150, 0.2) 100%
+        );
+      backdrop-filter: blur(18px) saturate(1.35);
+      -webkit-backdrop-filter: blur(18px) saturate(1.35);
+      box-shadow:
+        0 8px 28px rgba(20, 50, 140, 0.24),
+        inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      transition: filter 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+    .gate-btn:hover,
+    .gate-btn:focus-visible,
+    .gate-btn.is-active {
+      filter: brightness(1.12);
+      transform: translateY(-1px);
+      box-shadow:
+        0 12px 38px rgba(80, 130, 255, 0.34),
+        inset 0 1px 0 rgba(255, 255, 255, 0.32);
+      outline: none;
+    }
+    .gate-error {
+      min-height: 18px;
+      margin-top: 2px;
+      font-size: 12px;
+      letter-spacing: 0.1em;
+      color: #ffc9c9;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+      pointer-events: none;
+    }
+    .gate-error.is-show { opacity: 1; }
+    @media (max-width: 480px) {
+      .gate-title { letter-spacing: 0.06em; }
+      .gate-sub { font-size: 12px; }
+      .gate-input { width: min(86vw, 380px); padding: 14px 16px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .gate-inner { animation: none; }
+      #gate { transition: opacity 0.01s linear; }
+    }
+
+  </style>
+</head>
+<body>
+  <div id="gate" role="dialog" aria-modal="true" aria-labelledby="gateTitle">
+    <div class="orb orb-a"></div>
+    <div class="orb orb-b"></div>
+    <div class="orb orb-c"></div>
+    <div class="sparkles" id="gateSparkles" aria-hidden="true"></div>
+    <div class="gate-inner">
+      <div class="gate-eyebrow">A LITTLE SOMETHING FOR YOU</div>
+      <h1 class="gate-title" id="gateTitle">键入你的称呼</h1>
+      <p class="gate-sub">写下来，收下这一份专属祝福</p>
+      <form class="gate-form" id="gateForm" autocomplete="off">
+        <input class="gate-input" id="gateInput" type="text" maxlength="24"
+               placeholder="请输入你的称呼" aria-label="你的称呼"
+               autocomplete="off" autocapitalize="off" spellcheck="false" />
+        <button class="gate-btn" id="gateBtn" type="submit">开启祝福</button>
+        <div class="gate-error" id="gateError" role="alert"></div>
+      </form>
+    </div>
+  </div>
+
+  <div class="stage" id="stage" aria-label="祝福气泡球">
+    <div class="orb orb-a"></div>
+    <div class="orb orb-b"></div>
+    <div class="orb orb-c"></div>
+    <div class="sparkles" id="sparkles" aria-hidden="true"></div>
+
+    <div class="sphere" id="sphere">
+      <div class="sphere-inner" id="sphereInner"></div>
+    </div>
+
+    <div class="fx" id="fx" aria-hidden="true"></div>
+
+    <div class="core">
+      <div class="name-orbit"><i></i></div>
+      <div class="name-orbit two"><i></i></div>
+      <div class="core-name" id="nameEl"></div>
+    </div>
+
+    <div class="hint" id="hint">拖动旋转 · 点击散开 / 收回</div>
+  </div>
+
+  <button class="credit-star" id="creditStar" type="button" aria-label="显示制作人" aria-expanded="false">★</button>
+  <div class="credit-card" id="creditCard" role="status" aria-live="polite">制作人：<strong>AwakeningIce</strong></div>
+
+  <script>
+    // ====== 祝福对象名字由引导页输入决定；夸赞词汇可修改 ======
+    let BLESSING_NAME = "";
+    // 语气按「很好的异性朋友」来写：夸赞、欣赏、仗义，避免暧昧/恋爱向措辞
+    const PRAISE_WORDS = [
+      "最美", "最漂亮", "最聪明", "最可爱", "最优秀",
+      "最温柔", "最闪耀", "最勇敢", "最独特", "最耀眼",
+      "最暖心", "最动人", "最闪亮", "最出色", "最灿烂",
+      "最治愈", "最棒", "最幸运", "最美好", "最幸福",
+      "最亮眼", "最出众", "最有趣", "最靠谱", "最仗义",
+      "最真诚", "最阳光", "最开朗", "最洒脱", "最特别",
+      "最难得", "最珍贵", "最贴心", "最努力", "最上进",
+      "最酷"
+    ];
+
+    const STAGE = document.getElementById("stage");
+    const SPHERE = document.getElementById("sphere");
+    const SPHERE_INNER = document.getElementById("sphereInner");
+    const NAME_EL = document.getElementById("nameEl");
+    const SPARKLES = document.getElementById("sparkles");
+    const FX = document.getElementById("fx");
+    const HINT = document.getElementById("hint");
+    const CREDIT_STAR = document.getElementById("creditStar");
+    const CREDIT_CARD = document.getElementById("creditCard");
+    const GATE = document.getElementById("gate");
+    const GATE_FORM = document.getElementById("gateForm");
+    const GATE_INPUT = document.getElementById("gateInput");
+    const GATE_BTN = document.getElementById("gateBtn");
+    const GATE_ERROR = document.getElementById("gateError");
+    const GATE_SPARKLES = document.getElementById("gateSparkles");
+
+    // credit star: toggle maker card; don't trigger sphere drag/scatter
+    (function bindCredit() {
+      let open = false;
+      const setOpen = (v) => {
+        open = v;
+        CREDIT_CARD.classList.toggle("is-open", open);
+        CREDIT_STAR.classList.toggle("is-on", open);
+        CREDIT_STAR.setAttribute("aria-expanded", open ? "true" : "false");
+      };
+      CREDIT_STAR.addEventListener("pointerdown", (e) => e.stopPropagation());
+      CREDIT_STAR.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        setOpen(!open);
+      });
+      // close when tapping elsewhere
+      document.addEventListener("pointerdown", (e) => {
+        if (!open) return;
+        if (e.target === CREDIT_STAR || CREDIT_CARD.contains(e.target)) return;
+        setOpen(false);
+      });
+    })();
+
+    // ---- name fitting: always keep the name on one line ----
+    function fitName() {
+      NAME_EL.style.fontSize = ""; // fall back to the CSS clamp value
+      const maxW = Math.max(150, window.innerWidth * 0.92 - 16);
+      const natural = NAME_EL.scrollWidth;
+      if (natural > maxW) {
+        const cs = parseFloat(getComputedStyle(NAME_EL).fontSize) || 40;
+        NAME_EL.style.fontSize = Math.max(15, cs * maxW / natural).toFixed(1) + "px";
+      }
+    }
+
+    // ---- entry gate ----
+    let entered = false;
+    function showGateError(msg) {
+      GATE_ERROR.textContent = msg;
+      GATE_ERROR.classList.add("is-show");
+      if (msg) setTimeout(() => GATE_ERROR.classList.remove("is-show"), 2000);
+    }
+
+    function enterBlessing() {
+      if (entered) return;
+      const raw = (GATE_INPUT.value || "").trim();
+      if (!raw) {
+        showGateError("请先写下你的称呼");
+        GATE_INPUT.focus();
+        return;
+      }
+      entered = true;
+      showGateError("");
+      BLESSING_NAME = raw.slice(0, 24);
+      NAME_EL.textContent = BLESSING_NAME;
+      fitName();
+      try { document.activeElement && document.activeElement.blur(); } catch (_) {}
+      GATE.classList.add("is-hidden");
+      GATE.setAttribute("aria-hidden", "true");
+      STAGE.inert = false;
+      CREDIT_STAR.disabled = false;
+
+      // celebratory entrance once the gate fades out
+      setTimeout(() => {
+        rippleAtCenter();
+        const cx = window.innerWidth / 2;
+        const cy = window.innerHeight / 2;
+        burstAt(cx, cy, 20);
+        burstAt(cx, cy - 20, 14);
+      }, 620);
+    }
+
+    // keep the stage inert until a name is entered
+    STAGE.inert = true;
+    CREDIT_STAR.disabled = true;
+    GATE_FORM.addEventListener("submit", (e) => {
+      e.preventDefault();
+      enterBlessing();
+    });
+    GATE_INPUT.addEventListener("input", () => {
+      if (GATE_ERROR.classList.contains("is-show")) showGateError("");
+    });
+    GATE_BTN.addEventListener("pointerdown", () => GATE_BTN.classList.add("is-active"));
+    ["pointerup", "pointerleave", "pointercancel"].forEach((ev) =>
+      GATE_BTN.addEventListener(ev, () => GATE_BTN.classList.remove("is-active"))
+    );
+
+    // gate starfield (same language as the main scene)
+    for (let i = 0; i < 70; i++) {
+      const s = document.createElement("span");
+      s.className = "sparkle";
+      s.style.left = Math.random() * 100 + "%";
+      s.style.top = Math.random() * 100 + "%";
+      s.style.animationDelay = (Math.random() * 4) + "s";
+      s.style.animationDuration = (2.2 + Math.random() * 3.2) + "s";
+      const size = 1 + Math.random() * 2.6;
+      s.style.width = s.style.height = size + "px";
+      s.style.background = ["#ffffff", "#dce8ff", "#9bb7ff", "#f0d48a", "#b8cfff"][(Math.random() * 5) | 0];
+      GATE_SPARKLES.appendChild(s);
+    }
+    setTimeout(() => GATE_INPUT.focus(), 650);
+
+    // name magnetic offset — max ~7px; springs back when drag ends
+    let nameOffX = 0;
+    let nameOffY = 0;
+    let nameOffTX = 0;
+    let nameOffTY = 0;
+    let nameDragging = false;
+
+    function setNameOffset(x, y) {
+      // hard clamp so it never “flies away”
+      const MAX = 7;
+      nameOffTX = Math.max(-MAX, Math.min(MAX, x));
+      nameOffTY = Math.max(-MAX, Math.min(MAX, y));
+    }
+
+    function tickNameFeedback(dt) {
+      // spring toward target offset
+      const k = 28;
+      const damp = nameDragging ? 0.72 : 0.8;
+      nameOffX += (nameOffTX - nameOffX) * Math.min(1, dt * k);
+      nameOffY += (nameOffTY - nameOffY) * Math.min(1, dt * k);
+      if (!nameDragging) {
+        nameOffTX *= Math.pow(damp, dt * 60);
+        nameOffTY *= Math.pow(damp, dt * 60);
+        if (Math.abs(nameOffTX) < 0.02) nameOffTX = 0;
+        if (Math.abs(nameOffTY) < 0.02) nameOffTY = 0;
+        if (Math.abs(nameOffX) < 0.02) nameOffX = 0;
+        if (Math.abs(nameOffY) < 0.02) nameOffY = 0;
+      }
+      // tiny offset only — not a move, a “tug”
+      NAME_EL.style.transform =
+        "translate3d(" + nameOffX.toFixed(2) + "px," + nameOffY.toFixed(2) + "px,0)";
+    }
+
+    // name: hover/touch glow; drag adds force feedback without big motion
+    (function bindNameFeedback() {
+      const clearSoft = () => {
+        if (!nameDragging) NAME_EL.classList.remove("is-active");
+      };
+      NAME_EL.addEventListener("pointerenter", (e) => {
+        if (e.pointerType === "mouse") NAME_EL.classList.add("is-active");
+      });
+      NAME_EL.addEventListener("pointerleave", clearSoft);
+      NAME_EL.addEventListener("focus", () => NAME_EL.classList.add("is-active"));
+      NAME_EL.addEventListener("blur", clearSoft);
+      NAME_EL.addEventListener("pointerdown", () => {
+        NAME_EL.classList.add("is-active", "is-dragging");
+      });
+      NAME_EL.addEventListener("click", (e) => {
+        // name itself does not toggle scatter
+        e.stopPropagation();
+      });
+    })();
+
+    function nameDragStart() {
+      nameDragging = true;
+      NAME_EL.classList.add("is-active", "is-dragging");
+      NAME_EL.classList.remove("is-release");
+    }
+
+    function nameDragMove(dx, dy) {
+      setNameOffset(nameOffTX + dx * 0.12, nameOffTY + dy * 0.12);
+    }
+
+    function nameDragEnd() {
+      nameDragging = false;
+      setNameOffset(0, 0);
+      NAME_EL.classList.remove("is-dragging");
+      setTimeout(() => {
+        if (!NAME_EL.matches(":hover")) NAME_EL.classList.remove("is-active");
+      }, 480);
+    }
+
+    // sparkles (deep blue starfield)
+    const STAR_COLORS = ["#ffffff", "#dce8ff", "#9bb7ff", "#f0d48a", "#b8cfff"];
+    for (let i = 0; i < 110; i++) {
+      const s = document.createElement("span");
+      s.className = "sparkle";
+      s.style.left = Math.random() * 100 + "%";
+      s.style.top = Math.random() * 100 + "%";
+      s.style.animationDelay = (Math.random() * 4) + "s";
+      s.style.animationDuration = (2.2 + Math.random() * 3.2) + "s";
+      const size = (1 + Math.random() * 2.8);
+      s.style.width = s.style.height = size + "px";
+      s.style.background = STAR_COLORS[(Math.random() * STAR_COLORS.length) | 0];
+      SPARKLES.appendChild(s);
+    }
+
+    // reduced motion
+    const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    // ---- fx: click burst, shooting star, ripple, name idle shimmer ----
+    let hintHidden = false;
+    function hideHint() {
+      if (hintHidden) return;
+      hintHidden = true;
+      HINT.style.animation = "none"; // stop hint-pulse, which owns opacity
+      HINT.style.transition = "opacity 0.6s ease";
+      HINT.style.opacity = "0";
+    }
+
+    function burstAt(x, y, count) {
+      if (prefersReduced) return;
+      const n = count || 12;
+      for (let i = 0; i < n; i++) {
+        const p = document.createElement("span");
+        p.className = "burst-star";
+        const angle = (Math.PI * 2 * i) / n + Math.random() * 0.5;
+        const dist = 34 + Math.random() * 78;
+        p.style.left = x + "px";
+        p.style.top = y + "px";
+        p.style.color = STAR_COLORS[(Math.random() * STAR_COLORS.length) | 0];
+        p.style.background = "currentColor";
+        p.style.setProperty("--dx", (Math.cos(angle) * dist).toFixed(1) + "px");
+        p.style.setProperty("--dy", (Math.sin(angle) * dist).toFixed(1) + "px");
+        p.style.setProperty("--delay", (Math.random() * 0.09).toFixed(2) + "s");
+        FX.appendChild(p);
+        setTimeout(() => p.remove(), 1200);
+      }
+    }
+
+    let meteorTimer = 0;
+    function scheduleMeteor() {
+      if (prefersReduced) return;
+      clearTimeout(meteorTimer);
+      meteorTimer = setTimeout(() => {
+        const m = document.createElement("span");
+        m.className = "meteor";
+        m.style.left = (58 + Math.random() * 40) + "%";
+        m.style.top = (6 + Math.random() * 46) + "%";
+        FX.appendChild(m);
+        setTimeout(() => m.remove(), 1300);
+        scheduleMeteor();
+      }, 4200 + Math.random() * 6500);
+    }
+
+    function rippleAtCenter() {
+      if (prefersReduced) return;
+      const r = document.createElement("span");
+      r.className = "ripple";
+      FX.appendChild(r);
+      setTimeout(() => r.remove(), 1100);
+    }
+
+    // ---- 3D sphere state ----
+    // free trackball-style rotation (full 360° on both axes)
+    let rotX = -0.2;
+    let rotY = 0.5;
+    let autoSpin = prefersReduced ? 0 : 0.0035;
+    let dragging = false;
+    let dragMoved = 0;
+    let lastX = 0;
+    let lastY = 0;
+    let hoverIndex = -1;
+    let baseRadius = 0;
+
+    // scatter is a sticky toggle: 1 = sphere, ~2.1 = open cloud (stays until next click)
+    const SCATTER_CLOSED = 1;
+    const SCATTER_OPEN = 2.1;
+    let scattered = false;
+    let scatter = SCATTER_CLOSED;
+    let scatterTarget = SCATTER_CLOSED;
+    let scatterVel = 0;
+    let scatterLockAt = 0;
+
+    const items = [];
+
+    function fibonacciSphere(n) {
+      const pts = [];
+      const golden = Math.PI * (3 - Math.sqrt(5));
+      for (let i = 0; i < n; i++) {
+        const y = 1 - (i / (n - 1)) * 2;
+        const r = Math.sqrt(Math.max(0, 1 - y * y));
+        const theta = golden * i;
+        pts.push({
+          x: Math.cos(theta) * r,
+          y: y,
+          z: Math.sin(theta) * r
+        });
+      }
+      return pts;
+    }
+
+    let zoomFactor = 1;
+
+    function measureRadius() {
+      const w = SPHERE.offsetWidth;
+      const h = SPHERE.offsetHeight;
+      baseRadius = Math.min(w, h) * 0.42 * zoomFactor;
+    }
+
+    function buildBubbles() {
+      SPHERE_INNER.innerHTML = "";
+      items.length = 0;
+
+      const n = PRAISE_WORDS.length;
+      const pts = fibonacciSphere(n);
+      const icons = ["✦", "♡", "★", "✧", "❀", "♪"];
+      const isCoarse = window.matchMedia("(pointer: coarse)").matches;
+
+      pts.forEach((p, i) => {
+        const el = document.createElement("div");
+        el.className = "bubble";
+        el.setAttribute("tabindex", "0");
+        el.setAttribute("role", "button");
+        el.setAttribute("aria-label", PRAISE_WORDS[i]);
+        el.innerHTML = '<span class="bubble-text">' + PRAISE_WORDS[i] + '</span><i class="bubble-icon">' + icons[i % icons.length] + '</i>';
+
+        el.addEventListener("pointerenter", (e) => {
+          if (e.pointerType === "mouse") {
+            hoverIndex = i;
+            el.classList.add("is-hover");
+          }
+        });
+        el.addEventListener("pointerleave", (e) => {
+          if (e.pointerType === "mouse") {
+            if (hoverIndex === i) hoverIndex = -1;
+            el.classList.remove("is-hover");
+          }
+        });
+        el.addEventListener("focus", () => {
+          hoverIndex = i;
+          el.classList.add("is-hover");
+        });
+        el.addEventListener("blur", () => {
+          if (hoverIndex === i) hoverIndex = -1;
+          el.classList.remove("is-hover");
+        });
+        // touch: strong immediate feedback via is-active
+        el.addEventListener("pointerdown", (e) => {
+          e.stopPropagation();
+          dragMoved = 0; // reset so a prior stage-drag can't block this tap
+          hoverIndex = i;
+          el.classList.add("is-active", "is-hover");
+          if (isCoarse) {
+            clearTimeout(el._activeTimer);
+            el._activeTimer = setTimeout(() => {
+              el.classList.remove("is-active", "is-hover");
+              if (hoverIndex === i) hoverIndex = -1;
+            }, 900);
+          }
+        });
+        el.addEventListener("pointerup", () => {
+          if (!isCoarse) {
+            el.classList.remove("is-active");
+          }
+        });
+        // keyboard activation
+        el.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            praiseBubble(i, el);
+          }
+        });
+        // tap: highlight this praise + burst + toggle scatter
+        el.addEventListener("click", (e) => {
+          e.stopPropagation();
+          if (dragMoved < 8) {
+            praiseBubble(i, el);
+            toggleScatter();
+          }
+        });
+
+        SPHERE_INNER.appendChild(el);
+        items.push({
+          el,
+          x: p.x,
+          y: p.y,
+          z: p.z,
+          ox: p.x * (1.55 + Math.random() * 1.35) + (Math.random() - 0.5) * 0.55,
+          oy: p.y * (1.55 + Math.random() * 1.35) + (Math.random() - 0.5) * 0.55,
+          oz: p.z * (1.55 + Math.random() * 1.35) + (Math.random() - 0.5) * 0.55,
+          scale: 1,
+          targetScale: 1
+        });
+      });
+    }
+
+    let selectedItem = null;
+    let selectedTimer = 0;
+    function praiseBubble(i, el) {
+      hideHint();
+      if (selectedItem && selectedItem !== el) selectedItem.classList.remove("is-selected");
+      selectedItem = el;
+      clearTimeout(selectedTimer);
+      el.classList.add("is-selected");
+      selectedTimer = setTimeout(() => {
+        el.classList.remove("is-selected");
+        if (selectedItem === el) selectedItem = null;
+      }, 2200);
+      const r = el.getBoundingClientRect();
+      burstAt(r.left + r.width / 2, r.top + r.height / 2, 14);
+    }
+
+    // click 1: open and hold; click 2: gather and hold
+    function toggleScatter() {
+      const now = performance.now();
+      if (now - scatterLockAt < 260) return;
+      scatterLockAt = now;
+      scattered = !scattered;
+      scatterTarget = scattered ? SCATTER_OPEN : SCATTER_CLOSED;
+      // small impulse so the move feels snappy
+      scatterVel += scattered ? 0.7 : -0.45;
+      hideHint();
+      rippleAtCenter();
+    }
+
+    function project() {
+      const cosY = Math.cos(rotY);
+      const sinY = Math.sin(rotY);
+      const cosX = Math.cos(rotX);
+      const sinX = Math.sin(rotX);
+      const burst = Math.max(0, scatter - 1);
+      const liveR = baseRadius;
+
+      for (let i = 0; i < items.length; i++) {
+        const it = items[i];
+        // orbit position
+        let x = it.x * cosY + it.z * sinY;
+        let z = -it.x * sinY + it.z * cosY;
+        let y = it.y * cosX - z * sinX;
+        z = it.y * sinX + z * cosX;
+
+        // open: push along each bubble's own direction
+        const sx = x + it.ox * burst * 1.25;
+        const sy = y + it.oy * burst * 1.25;
+        const sz = z + it.oz * burst * 1.25;
+
+        const px = sx * liveR;
+        const py = sy * liveR;
+        const pz = sz * liveR;
+
+        const persp = 900;
+        const s = persp / (persp + pz + liveR * 0.85);
+        const screenX = px * s;
+        const screenY = py * s;
+
+        const depth = (z + 1) / 2;
+        // keep open-state bubbles readable (less fade)
+        let opacity = 0.42 + depth * 0.58;
+        if (burst > 0.15) {
+          opacity *= 1 - Math.min(0.18, burst * 0.1);
+        }
+        // smaller when far → reads more as depth with blur
+        const baseScale = 0.68 + depth * 0.42;
+
+        const isHot = hoverIndex === i || (selectedItem && items[i].el === selectedItem);
+        it.targetScale = isHot ? 1.55 : 1;
+        it.scale += (it.targetScale - it.scale) * 0.18;
+
+        const burstScale = 1 + Math.min(burst, 1.1) * 0.08;
+        const finalScale = baseScale * it.scale * burstScale;
+
+        // gaussian-style depth blur: far bubbles soft, near bubbles sharp
+        // CSS blur(px) approximates Gaussian; ramp up when behind the mid-plane
+        let blurPx = 0;
+        if (depth < 0.48 && burst < 0.2) {
+          // 0.0 → ~3.2px, fades in toward the back
+          blurPx = (0.48 - depth) * 6.5;
+          if (isHot) blurPx *= 0.25;
+        }
+
+        it.el.style.transform =
+          "translate(-50%, -50%) translate3d(" + screenX + "px," + screenY + "px," + pz + "px) scale(" + finalScale + ")";
+        it.el.style.opacity = Math.max(0.28, Math.min(1, isHot ? 1 : opacity));
+        it.el.style.zIndex = String((isHot ? 400 : 100) + Math.round(pz));
+        it.el.style.filter = blurPx > 0.15
+          ? "blur(" + blurPx.toFixed(2) + "px) saturate(" + (1 + depth * 0.15).toFixed(2) + ")"
+          : "none";
+        // keep bubbles clickable when open
+        it.el.style.pointerEvents = depth < 0.15 ? "none" : "auto";
+      }
+    }
+
+    function updateScatter(dt) {
+      // spring toward sticky target (open or closed)
+      const k = 14;
+      const damp = 0.82;
+      const acc = (scatterTarget - scatter) * k;
+      scatterVel += acc * dt;
+      scatterVel *= Math.pow(damp, dt * 60);
+      scatter += scatterVel * dt * 7.5;
+
+      // settle
+      if (Math.abs(scatter - scatterTarget) < 0.002 && Math.abs(scatterVel) < 0.01) {
+        scatter = scatterTarget;
+        scatterVel = 0;
+      }
+
+      const min = Math.min(SCATTER_CLOSED, SCATTER_OPEN);
+      const max = Math.max(SCATTER_CLOSED, SCATTER_OPEN) + 0.35;
+      if (scatter < min) {
+        scatter = min;
+        scatterVel = 0;
+      }
+      if (scatter > max) {
+        scatter = max;
+        scatterVel *= 0.3;
+      }
+    }
+
+    function animate(t) {
+      const now = t || performance.now();
+      const dt = Math.min(0.05, (now - (animate._last || now)) / 1000) || 0.016;
+      animate._last = now;
+
+      if (!dragging) {
+        rotY += autoSpin;
+        rotX += Math.sin(now * 0.00025) * 0.00015;
+      }
+
+      if (rotY > Math.PI * 4 || rotY < -Math.PI * 4) {
+        rotY = rotY % (Math.PI * 2);
+      }
+      if (rotX > Math.PI * 4 || rotX < -Math.PI * 4) {
+        rotX = rotX % (Math.PI * 2);
+      }
+
+      updateScatter(dt);
+      tickNameFeedback(dt);
+      project();
+      requestAnimationFrame(animate);
+    }
+
+    // ---- pointer interaction: full 360° free rotate ----
+    const isCoarsePointer = window.matchMedia("(pointer: coarse)").matches;
+    const DRAG_SENS = isCoarsePointer ? 0.0075 : 0.006;
+    const CLICK_SLOP = isCoarsePointer ? 12 : 10;
+
+    function onPointerDown(e) {
+      dragging = true;
+      dragMoved = 0;
+      STAGE.classList.add("is-dragging");
+      lastX = e.clientX;
+      lastY = e.clientY;
+      autoSpin = 0;
+      // press anywhere (including near name) → force feedback on the name
+      nameDragStart();
+      try { STAGE.setPointerCapture(e.pointerId); } catch (_) {}
+    }
+
+    function onPointerMove(e) {
+      if (!dragging) return;
+      const dx = e.clientX - lastX;
+      const dy = e.clientY - lastY;
+      dragMoved += Math.abs(dx) + Math.abs(dy);
+      lastX = e.clientX;
+      lastY = e.clientY;
+      rotY += dx * DRAG_SENS;
+      rotX += dy * DRAG_SENS;
+      // name tugs a few px opposite the drag direction — strong feel, tiny travel
+      nameDragMove(-dx, -dy);
+    }
+
+    function onPointerUp(e) {
+      if (!dragging) return;
+      dragging = false;
+      STAGE.classList.remove("is-dragging");
+      nameDragEnd();
+      autoSpin = prefersReduced ? 0 : 0.0035;
+      try { STAGE.releasePointerCapture(e.pointerId); } catch (_) {}
+
+      // tap on empty stage toggles open/close; taps on name/bubbles handled there
+      if (dragMoved < CLICK_SLOP && e.target !== NAME_EL && !e.target.closest?.("#nameEl")) {
+        toggleScatter();
+      }
+    }
+
+    STAGE.addEventListener("pointerdown", onPointerDown);
+    STAGE.addEventListener("pointermove", onPointerMove);
+    STAGE.addEventListener("pointerup", onPointerUp);
+    STAGE.addEventListener("pointercancel", onPointerUp);
+    // prevent long-press callout / scroll on mobile
+    STAGE.addEventListener("contextmenu", (e) => e.preventDefault());
+    STAGE.addEventListener("touchmove", (e) => e.preventDefault(), { passive: false });
+
+    // wheel gently scales the orbit (zoomFactor persists across resize)
+    STAGE.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      const factor = e.deltaY > 0 ? 0.94 : 1.06;
+      zoomFactor = Math.max(0.65, Math.min(1.35, zoomFactor * factor));
+      measureRadius();
+    }, { passive: false });
+
+    // init
+    function init() {
+      measureRadius();
+      buildBubbles();
+      scheduleMeteor();
+      requestAnimationFrame(animate);
+    }
+
+    window.addEventListener("resize", () => {
+      measureRadius();
+      if (entered) fitName();
+    });
+
+    init();
+  </script>
+</body>
+</html>
